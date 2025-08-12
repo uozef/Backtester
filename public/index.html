@@ -463,20 +463,75 @@
 
                 <!-- Strategy Input -->
                 <div class="card">
-                    <div class="card-header">Strategy Description</div>
+                    <div class="card-header">Strategy Configuration</div>
+                    
+                    <!-- Mode Selection -->
                     <div class="form-group">
+                        <label>Mode</label>
+                        <select id="strategyMode" class="form-control">
+                            <option value="backtest">Backtest with Data</option>
+                            <option value="simulate">Advanced Simulation</option>
+                        </select>
+                    </div>
+
+                    <!-- Strategy Description -->
+                    <div class="form-group">
+                        <label for="strategyDescription">Strategy Description / Prompt</label>
                         <textarea 
                             id="strategyDescription" 
                             class="form-control textarea-large" 
-                            placeholder="Example: Buy when RSI is below 30 and price is above 20-period moving average. Sell when RSI is above 70 or price drops below 20-period moving average."
+                            placeholder="Example: On the 4-hour chart for BTC/USDT, execute a long trade when the 50-period EMA crosses above the 200-period EMA. Set a stop loss 2% below the entry price and a take profit at a 4% gain. Only take trades if the RSI (14) is below 70."
                         ></textarea>
                     </div>
-                    <button id="generateBtn" class="btn btn-primary" disabled>
-                        🚀 Generate Strategy Code
-                    </button>
-                    <button id="regenerateBtn" class="btn btn-secondary hidden" style="margin-left: 10px;">
-                        🔄 Regenerate Code
-                    </button>
+
+                    <!-- Simulation Settings (shown only in simulate mode) -->
+                    <div id="simulationSettings" class="hidden">
+                        <div class="grid">
+                            <div class="form-group">
+                                <label for="tradingPair">Trading Pair</label>
+                                <select id="tradingPair" class="form-control">
+                                    <option value="AI_DECIDES">AI Decides Best Pair</option>
+                                    <option value="BTC/USDT">BTC/USDT</option>
+                                    <option value="ETH/USDT">ETH/USDT</option>
+                                    <option value="ADA/USDT">ADA/USDT</option>
+                                    <option value="SOL/USDT">SOL/USDT</option>
+                                </select>
+                            </div>
+                            <div class="form-group">
+                                <label for="simTimeframe">Simulation Timeframe</label>
+                                <select id="simTimeframe" class="form-control">
+                                    <option value="sentiment_driven">Sentiment Driven</option>
+                                    <option value="1h">1 Hour</option>
+                                    <option value="4h">4 Hours</option>
+                                    <option value="1d">1 Day</option>
+                                </select>
+                            </div>
+                        </div>
+                        
+                        <div class="grid">
+                            <div class="form-group">
+                                <label for="simulationLength">Simulation Length</label>
+                                <input type="number" id="simulationLength" class="form-control" value="100" min="50" max="1000">
+                                <small>Number of time periods to simulate</small>
+                            </div>
+                            <div class="form-group">
+                                <label for="initialBalance">Initial Balance ($)</label>
+                                <input type="number" id="initialBalance" class="form-control" value="1000" min="100" max="100000">
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="grid">
+                        <button id="generateBtn" class="btn btn-primary" disabled>
+                            🚀 Generate & Test Strategy
+                        </button>
+                        <button id="simulateBtn" class="btn btn-success hidden" disabled>
+                            🎯 Run Advanced Simulation
+                        </button>
+                        <button id="regenerateBtn" class="btn btn-secondary hidden">
+                            🔄 Regenerate
+                        </button>
+                    </div>
                 </div>
 
                 <!-- Generated Code -->
@@ -561,9 +616,16 @@
         let currentData = null;
         let currentResults = null;
         let currentCode = '';
+        let currentMode = 'backtest';
 
         // DOM elements
         const elements = {
+            strategyMode: document.getElementById('strategyMode'),
+            simulationSettings: document.getElementById('simulationSettings'),
+            tradingPair: document.getElementById('tradingPair'),
+            simTimeframe: document.getElementById('simTimeframe'),
+            simulationLength: document.getElementById('simulationLength'),
+            initialBalance: document.getElementById('initialBalance'),
             dataFile: document.getElementById('dataFile'),
             fileUpload: document.getElementById('fileUpload'),
             fileInput: document.getElementById('fileInput'),
@@ -582,6 +644,7 @@
             dataInfo: document.getElementById('dataInfo'),
             strategyDescription: document.getElementById('strategyDescription'),
             generateBtn: document.getElementById('generateBtn'),
+            simulateBtn: document.getElementById('simulateBtn'),
             regenerateBtn: document.getElementById('regenerateBtn'),
             codeSection: document.getElementById('codeSection'),
             generatedCode: document.getElementById('generatedCode'),
@@ -594,15 +657,28 @@
             alertContainer: document.getElementById('alertContainer')
         };
 
+        // Regenerate strategy
+        async function regenerateStrategy() {
+            if (currentMode === 'simulate') {
+                await runSimulation();
+            } else {
+                await generateStrategy();
+            }
+        }
+
         // Initialize app
         document.addEventListener('DOMContentLoaded', async () => {
             await loadDataFiles();
             setupEventListeners();
             updateSliderValues();
+            handleModeChange(); // Set initial mode
         });
 
         // Setup event listeners
         function setupEventListeners() {
+            // Mode switching
+            elements.strategyMode.addEventListener('change', handleModeChange);
+
             // File upload
             elements.fileUpload.addEventListener('click', () => elements.fileInput.click());
             elements.fileUpload.addEventListener('dragover', handleDragOver);
@@ -617,7 +693,8 @@
 
             // Buttons
             elements.loadDataBtn.addEventListener('click', loadData);
-            elements.generateBtn.addEventListener('click', generateStrategy);
+            elements.generateBtn.addEventListener('click', handleGenerateStrategy);
+            elements.simulateBtn.addEventListener('click', runSimulation);
             elements.regenerateBtn.addEventListener('click', regenerateStrategy);
             elements.testBtn.addEventListener('click', testStrategy);
 
@@ -627,12 +704,48 @@
             });
 
             // Strategy description
-            elements.strategyDescription.addEventListener('input', () => {
-                elements.generateBtn.disabled = !elements.strategyDescription.value.trim();
-            });
+            elements.strategyDescription.addEventListener('input', updateButtonStates);
 
             // Download Pine Script
             document.getElementById('downloadPineBtn').addEventListener('click', downloadPineScript);
+        }
+
+        // Handle mode change
+        function handleModeChange() {
+            currentMode = elements.strategyMode.value;
+            
+            if (currentMode === 'simulate') {
+                elements.simulationSettings.classList.remove('hidden');
+                elements.generateBtn.classList.add('hidden');
+                elements.simulateBtn.classList.remove('hidden');
+            } else {
+                elements.simulationSettings.classList.add('hidden');
+                elements.generateBtn.classList.remove('hidden');
+                elements.simulateBtn.classList.add('hidden');
+            }
+            
+            updateButtonStates();
+        }
+
+        // Update button states
+        function updateButtonStates() {
+            const hasDescription = elements.strategyDescription.value.trim();
+            const hasData = currentData !== null;
+            
+            if (currentMode === 'simulate') {
+                elements.simulateBtn.disabled = !hasDescription;
+            } else {
+                elements.generateBtn.disabled = !hasDescription;
+            }
+        }
+
+        // Handle generate strategy
+        async function handleGenerateStrategy() {
+            if (currentMode === 'simulate') {
+                await runSimulation();
+            } else {
+                await generateStrategy();
+            }
         }
 
         // Load available data files
@@ -816,9 +929,208 @@
             }
         }
 
-        // Regenerate strategy
-        async function regenerateStrategy() {
-            await generateStrategy();
+        // Run advanced simulation
+        async function runSimulation() {
+            const prompt = elements.strategyDescription.value.trim();
+            if (!prompt) {
+                showAlert('Please enter a strategy prompt', 'error');
+                return;
+            }
+
+            try {
+                showLoading('Running advanced simulation...');
+                setProgress(25);
+
+                const payload = {
+                    prompt: prompt,
+                    tradingPair: elements.tradingPair.value,
+                    timeframe: elements.simTimeframe.value,
+                    simulationLength: parseInt(elements.simulationLength.value),
+                    initialBalance: parseFloat(elements.initialBalance.value)
+                };
+
+                setProgress(50);
+                elements.loadingText.textContent = 'AI analyzing market conditions...';
+
+                const response = await fetch('/api/strategy/simulate', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(payload)
+                });
+
+                const result = await response.json();
+                setProgress(100);
+
+                if (response.ok && result.success) {
+                    currentResults = { 
+                        performance: result.data,
+                        signals: result.data.trades || [],
+                        isSimulation: true 
+                    };
+                    displaySimulationResults(result.data);
+                    showAlert('Advanced simulation completed successfully', 'success');
+                } else {
+                    showAlert('Simulation failed: ' + (result.error || 'Unknown error'), 'error');
+                }
+            } catch (error) {
+                showAlert('Simulation error: ' + error.message, 'error');
+            } finally {
+                hideLoading();
+                setProgress(0);
+            }
+        }
+
+        // Display simulation results
+        function displaySimulationResults(data) {
+            // Show results section
+            elements.resultsSection.classList.remove('hidden');
+
+            // Display metrics - convert to expected format
+            const performanceMetrics = {
+                totalReturn: data.compoundReturn || data.totalPnl,
+                totalTrades: data.totalTrades || data.trades?.length || 0,
+                winningTrades: data.trades ? data.trades.filter(t => t.pnl > 0).length : 0,
+                winRate: data.winRate || 0,
+                sharpeRatio: data.sharpeRatio || 0,
+                maxDrawdown: data.maxDrawdown || 0,
+                finalEquity: (data.portfolioHistory?.slice(-1)[0]?.balance || 1000)
+            };
+
+            displayMetrics(performanceMetrics);
+
+            // Create charts for simulation
+            if (data.portfolioHistory) {
+                createSimulationEquityChart(data.portfolioHistory);
+            }
+            
+            if (data.trades && data.trades.length > 0) {
+                createTradesChart(data.trades);
+                displayTradesTable(data.trades);
+            }
+
+            // Hide Pine Script tab for simulations (not applicable)
+            const pineTab = document.querySelector('[data-tab="pine"]');
+            if (pineTab) pineTab.style.display = 'none';
+
+            // Scroll to results
+            elements.resultsSection.scrollIntoView({ behavior: 'smooth' });
+        }
+
+        // Create simulation equity chart
+        function createSimulationEquityChart(portfolioHistory) {
+            const trace = {
+                x: portfolioHistory.map(d => d.time),
+                y: portfolioHistory.map(d => d.balance),
+                type: 'scatter',
+                mode: 'lines',
+                name: 'Portfolio Balance',
+                line: { color: '#667eea', width: 3 }
+            };
+
+            const layout = {
+                title: 'Portfolio Balance Over Time',
+                xaxis: { title: 'Time Period' },
+                yaxis: { title: 'Balance ($)' },
+                hovermode: 'x unified',
+                plot_bgcolor: '#f8f9fa',
+                paper_bgcolor: '#ffffff'
+            };
+
+            Plotly.newPlot('equityChart', [trace], layout, { responsive: true });
+        }
+
+        // Create trades visualization
+        function createTradesChart(trades) {
+            const buyTrades = trades.filter(t => t.direction === 'buy');
+            const sellTrades = trades.filter(t => t.direction === 'sell');
+
+            const traces = [];
+
+            if (buyTrades.length > 0) {
+                traces.push({
+                    x: buyTrades.map(t => t.time),
+                    y: buyTrades.map(t => t.price),
+                    type: 'scatter',
+                    mode: 'markers',
+                    name: 'Buy Trades',
+                    marker: { 
+                        color: 'green', 
+                        size: buyTrades.map(t => Math.abs(t.pnl) * 0.5 + 8),
+                        symbol: 'triangle-up' 
+                    }
+                });
+            }
+
+            if (sellTrades.length > 0) {
+                traces.push({
+                    x: sellTrades.map(t => t.time),
+                    y: sellTrades.map(t => t.price),
+                    type: 'scatter',
+                    mode: 'markers',
+                    name: 'Sell Trades',
+                    marker: { 
+                        color: 'red', 
+                        size: sellTrades.map(t => Math.abs(t.pnl) * 0.5 + 8),
+                        symbol: 'triangle-down' 
+                    }
+                });
+            }
+
+            const layout = {
+                title: 'Trading Activity',
+                xaxis: { title: 'Time Period' },
+                yaxis: { title: 'Price ($)' },
+                hovermode: 'closest',
+                plot_bgcolor: '#f8f9fa',
+                paper_bgcolor: '#ffffff'
+            };
+
+            Plotly.newPlot('signalsChart', traces, layout, { responsive: true });
+        }
+
+        // Display trades table
+        function displayTradesTable(trades) {
+            // Create detailed trades table
+            const tradesHtml = `
+                <div class="card" style="margin-top: 20px;">
+                    <div class="card-header">Trade Details</div>
+                    <div style="max-height: 400px; overflow-y: auto;">
+                        <table style="width: 100%; border-collapse: collapse;">
+                            <thead>
+                                <tr style="background: #f8f9fa; position: sticky; top: 0;">
+                                    <th style="padding: 10px; border-bottom: 1px solid #dee2e6;">Time</th>
+                                    <th style="padding: 10px; border-bottom: 1px solid #dee2e6;">Direction</th>
+                                    <th style="padding: 10px; border-bottom: 1px solid #dee2e6;">Price</th>
+                                    <th style="padding: 10px; border-bottom: 1px solid #dee2e6;">Size</th>
+                                    <th style="padding: 10px; border-bottom: 1px solid #dee2e6;">P&L</th>
+                                    <th style="padding: 10px; border-bottom: 1px solid #dee2e6;">Reason</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                ${trades.slice(0, 20).map(trade => `
+                                    <tr>
+                                        <td style="padding: 8px; border-bottom: 1px solid #eee;">${trade.time}</td>
+                                        <td style="padding: 8px; border-bottom: 1px solid #eee;">
+                                            <span style="color: ${trade.direction === 'buy' ? 'green' : 'red'};">
+                                                ${trade.direction.toUpperCase()}
+                                            </span>
+                                        </td>
+                                        <td style="padding: 8px; border-bottom: 1px solid #eee;">${trade.price.toFixed(2)}</td>
+                                        <td style="padding: 8px; border-bottom: 1px solid #eee;">${(trade.size * 100).toFixed(1)}%</td>
+                                        <td style="padding: 8px; border-bottom: 1px solid #eee; color: ${trade.pnl >= 0 ? 'green' : 'red'};">
+                                            ${trade.pnl >= 0 ? '+' : ''}${trade.pnl.toFixed(2)}
+                                        </td>
+                                        <td style="padding: 8px; border-bottom: 1px solid #eee; font-size: 0.9em;">${trade.reason}</td>
+                                    </tr>
+                                `).join('')}
+                                ${trades.length > 20 ? `<tr><td colspan="6" style="text-align: center; padding: 10px; color: #666;">... and ${trades.length - 20} more trades</td></tr>` : ''}
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            `;
+
+            elements.resultsSection.insertAdjacentHTML('beforeend', tradesHtml);
         }
 
         // Display generated code

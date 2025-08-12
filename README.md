@@ -102,6 +102,14 @@ A Node.js web application that uses AI to generate and backtest trading strategi
 
 ## API Endpoints
 
+### Trading Strategy Execution
+- `POST /api/strategy/execute-trading-strategy` - **Main endpoint for frontend integration**
+- `POST /api/strategy/simulate` - Advanced simulation with full control
+- `POST /api/strategy/generate` - Generate strategy code only
+- `POST /api/strategy/test` - Test strategy with uploaded data
+- `POST /api/strategy/pine-script` - Generate Pine Script
+- `POST /api/strategy/validate` - Validate strategy code
+
 ### Data Management
 - `GET /api/data/files` - List available CSV files
 - `POST /api/data/upload` - Upload new CSV file
@@ -109,11 +117,47 @@ A Node.js web application that uses AI to generate and backtest trading strategi
 - `GET /api/data/preview/:filename` - Preview CSV data
 - `DELETE /api/data/files/:filename` - Delete CSV file
 
-### Strategy Testing
-- `POST /api/strategy/generate` - Generate strategy code
-- `POST /api/strategy/test` - Test strategy with data
-- `POST /api/strategy/pine-script` - Generate Pine Script
-- `POST /api/strategy/validate` - Validate strategy code
+### Main Trading Strategy Endpoint
+
+**Endpoint:** `POST /api/strategy/execute-trading-strategy`
+
+**Request Format:**
+```json
+[{
+  "prompt": "On the 4-hour chart for BTC/USDT, execute a long trade when the 50-period EMA crosses above the 200-period EMA. Set a stop loss 2% below the entry price and a take profit at a 4% gain. Only take trades if the RSI (14) is below 70.",
+  "tradingPair": "AI_DECIDES", // or "BTC/USDT", "ETH/USDT", etc.
+  "timeframe": "sentiment_driven" // or "1h", "4h", "1d"
+}]
+```
+
+**Response Format:**
+```json
+[{
+  "success": true,
+  "data": {
+    "totalPnl": 312.63,
+    "winRate": 63.06,
+    "totalTrades": 51,
+    "sharpeRatio": 1.063,
+    "maxDrawdown": 4.79,
+    "compoundReturn": 31.26,
+    "trades": [{
+      "id": "trade-4",
+      "time": 4,
+      "price": 1006.60,
+      "direction": "buy",
+      "size": 0.367,
+      "pnl": 6.60,
+      "reason": "Breakout from ascending triangle confirmed.",
+      "evidence": ["News: 'Major partnership announced for BTC'", "Chart Pattern: 'Head and Shoulders neckline broken'"]
+    }],
+    "portfolioHistory": [{
+      "time": 0,
+      "balance": 1000
+    }]
+  }
+}]
+```
 
 ## CSV Data Format
 

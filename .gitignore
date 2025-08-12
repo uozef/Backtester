@@ -135,3 +135,24 @@ Thumbs.db
 # PM2 files
 ecosystem.config.js
 pm2.json
+# Test files (optional - you might want to keep them)
+simple-test.js
+test-api.js
+
+# Logs
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+
+# Runtime data
+pids
+*.pid
+*.seed
+*.pid.lock
+
+# macOS
+.DS_Store
+
+# IDE files
+.vscode/
+.idea/
