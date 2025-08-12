@@ -1,0 +1,1105 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AI Trading Strategy Tester</title>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/plotly.js/2.26.0/plotly.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-core.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-javascript.min.js"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/themes/prism-tomorrow.min.css">
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            color: #333;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 20px;
+        }
+
+        .header {
+            text-align: center;
+            margin-bottom: 40px;
+            background: rgba(255, 255, 255, 0.95);
+            padding: 30px;
+            border-radius: 20px;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.1);
+            backdrop-filter: blur(10px);
+        }
+
+        .header h1 {
+            font-size: 2.5rem;
+            font-weight: 700;
+            background: linear-gradient(135deg, #667eea, #764ba2);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            margin-bottom: 10px;
+        }
+
+        .header p {
+            font-size: 1.2rem;
+            color: #666;
+        }
+
+        .card {
+            background: rgba(255, 255, 255, 0.95);
+            border-radius: 15px;
+            padding: 25px;
+            margin-bottom: 25px;
+            box-shadow: 0 8px 25px rgba(0, 0, 0, 0.1);
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+        }
+
+        .card-header {
+            font-size: 1.3rem;
+            font-weight: 600;
+            margin-bottom: 20px;
+            color: #333;
+            border-bottom: 2px solid #f0f0f0;
+            padding-bottom: 10px;
+        }
+
+        .form-group {
+            margin-bottom: 20px;
+        }
+
+        .form-group label {
+            display: block;
+            margin-bottom: 8px;
+            font-weight: 500;
+            color: #555;
+        }
+
+        .form-control {
+            width: 100%;
+            padding: 12px;
+            border: 2px solid #e0e0e0;
+            border-radius: 8px;
+            font-size: 1rem;
+            transition: all 0.3s ease;
+            background: rgba(255, 255, 255, 0.9);
+        }
+
+        .form-control:focus {
+            outline: none;
+            border-color: #667eea;
+            box-shadow: 0 0 0 3px rgba(102, 126, 234, 0.1);
+        }
+
+        .textarea-large {
+            min-height: 120px;
+            resize: vertical;
+        }
+
+        .btn {
+            padding: 12px 24px;
+            border: none;
+            border-radius: 8px;
+            font-size: 1rem;
+            font-weight: 500;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            text-decoration: none;
+            display: inline-block;
+            text-align: center;
+        }
+
+        .btn-primary {
+            background: linear-gradient(135deg, #667eea, #764ba2);
+            color: white;
+            box-shadow: 0 4px 15px rgba(102, 126, 234, 0.4);
+        }
+
+        .btn-primary:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 20px rgba(102, 126, 234, 0.6);
+        }
+
+        .btn-secondary {
+            background: #6c757d;
+            color: white;
+        }
+
+        .btn-secondary:hover {
+            background: #545b62;
+            transform: translateY(-1px);
+        }
+
+        .btn-success {
+            background: #28a745;
+            color: white;
+        }
+
+        .btn-success:hover {
+            background: #218838;
+            transform: translateY(-1px);
+        }
+
+        .btn:disabled {
+            opacity: 0.6;
+            cursor: not-allowed;
+            transform: none !important;
+        }
+
+        .grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 20px;
+        }
+
+        .grid-3 {
+            display: grid;
+            grid-template-columns: 1fr 1fr 1fr;
+            gap: 15px;
+        }
+
+        .grid-4 {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 15px;
+        }
+
+        .metric-card {
+            background: linear-gradient(135deg, #f8f9fa, #e9ecef);
+            padding: 20px;
+            border-radius: 10px;
+            text-align: center;
+            border: 1px solid #dee2e6;
+        }
+
+        .metric-value {
+            font-size: 1.8rem;
+            font-weight: 700;
+            color: #333;
+            margin-bottom: 5px;
+        }
+
+        .metric-label {
+            font-size: 0.9rem;
+            color: #666;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        .loading {
+            display: none;
+            text-align: center;
+            padding: 20px;
+            color: #667eea;
+        }
+
+        .loading.show {
+            display: block;
+        }
+
+        .loading-spinner {
+            border: 3px solid #f3f3f3;
+            border-top: 3px solid #667eea;
+            border-radius: 50%;
+            width: 30px;
+            height: 30px;
+            animation: spin 1s linear infinite;
+            margin: 0 auto 10px;
+        }
+
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        .alert {
+            padding: 15px;
+            border-radius: 8px;
+            margin-bottom: 20px;
+            border-left: 4px solid;
+        }
+
+        .alert-success {
+            background: #d4edda;
+            border-color: #28a745;
+            color: #155724;
+        }
+
+        .alert-error {
+            background: #f8d7da;
+            border-color: #dc3545;
+            color: #721c24;
+        }
+
+        .alert-info {
+            background: #d1ecf1;
+            border-color: #17a2b8;
+            color: #0c5460;
+        }
+
+        .code-block {
+            background: #2d3748;
+            border-radius: 8px;
+            padding: 20px;
+            margin: 15px 0;
+            overflow-x: auto;
+        }
+
+        .code-block pre {
+            margin: 0;
+            color: #e2e8f0;
+            font-family: 'Consolas', 'Monaco', 'Courier New', monospace;
+        }
+
+        .chart-container {
+            margin: 20px 0;
+            padding: 15px;
+            background: white;
+            border-radius: 10px;
+            box-shadow: 0 2px 10px rgba(0, 0, 0, 0.1);
+        }
+
+        .file-upload {
+            border: 2px dashed #ccc;
+            border-radius: 8px;
+            padding: 30px;
+            text-align: center;
+            background: #f9f9f9;
+            transition: all 0.3s ease;
+        }
+
+        .file-upload:hover {
+            border-color: #667eea;
+            background: #f0f4ff;
+        }
+
+        .file-upload.dragover {
+            border-color: #667eea;
+            background: #e6f0ff;
+        }
+
+        .hidden {
+            display: none !important;
+        }
+
+        .sidebar {
+            background: rgba(255, 255, 255, 0.9);
+            border-radius: 15px;
+            padding: 20px;
+            margin-bottom: 20px;
+            backdrop-filter: blur(10px);
+        }
+
+        .main-content {
+            display: grid;
+            grid-template-columns: 300px 1fr;
+            gap: 20px;
+        }
+
+        @media (max-width: 768px) {
+            .main-content {
+                grid-template-columns: 1fr;
+            }
+            
+            .grid {
+                grid-template-columns: 1fr;
+            }
+            
+            .grid-3 {
+                grid-template-columns: 1fr;
+            }
+            
+            .grid-4 {
+                grid-template-columns: 1fr 1fr;
+            }
+        }
+
+        .progress-bar {
+            width: 100%;
+            height: 6px;
+            background: #e0e0e0;
+            border-radius: 3px;
+            overflow: hidden;
+            margin: 10px 0;
+        }
+
+        .progress-fill {
+            height: 100%;
+            background: linear-gradient(90deg, #667eea, #764ba2);
+            width: 0%;
+            transition: width 0.3s ease;
+        }
+
+        .tab-container {
+            margin-top: 20px;
+        }
+
+        .tab-buttons {
+            display: flex;
+            border-bottom: 2px solid #e0e0e0;
+            margin-bottom: 20px;
+        }
+
+        .tab-button {
+            padding: 12px 20px;
+            background: none;
+            border: none;
+            cursor: pointer;
+            font-weight: 500;
+            color: #666;
+            transition: all 0.3s ease;
+            border-bottom: 2px solid transparent;
+        }
+
+        .tab-button.active {
+            color: #667eea;
+            border-bottom-color: #667eea;
+        }
+
+        .tab-content {
+            display: none;
+        }
+
+        .tab-content.active {
+            display: block;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>🤖 AI Trading Strategy Tester</h1>
+            <p>Generate and backtest trading strategies using AI on Bitcoin data</p>
+        </div>
+
+        <div class="main-content">
+            <!-- Sidebar Configuration -->
+            <div class="sidebar">
+                <div class="card-header">Configuration</div>
+                
+                <!-- Data File Section -->
+                <div class="form-group">
+                    <label for="dataFile">Data File</label>
+                    <select id="dataFile" class="form-control">
+                        <option value="">Select or upload data file...</option>
+                    </select>
+                </div>
+
+                <!-- File Upload -->
+                <div class="form-group">
+                    <div class="file-upload" id="fileUpload">
+                        <p>📁 Drag & drop CSV file here or click to upload</p>
+                        <input type="file" id="fileInput" accept=".csv" style="display: none;">
+                    </div>
+                </div>
+
+                <!-- Timeframe Selection -->
+                <div class="form-group">
+                    <label for="timeframe">Timeframe</label>
+                    <select id="timeframe" class="form-control">
+                        <option value="1T">1 Minute</option>
+                        <option value="5T">5 Minutes</option>
+                        <option value="15T">15 Minutes</option>
+                        <option value="30T">30 Minutes</option>
+                        <option value="1H" selected>1 Hour</option>
+                        <option value="4H">4 Hours</option>
+                        <option value="1D">1 Day</option>
+                    </select>
+                </div>
+
+                <!-- Optimization Settings -->
+                <div class="card-header" style="margin-top: 30px;">Optimization</div>
+                
+                <div class="form-group">
+                    <label>
+                        <input type="checkbox" id="enableOptimization" checked> 
+                        Enable Profitability Iteration
+                    </label>
+                </div>
+
+                <div class="form-group">
+                    <label for="maxIterations">Max Iterations</label>
+                    <input type="range" id="maxIterations" min="0" max="5" value="2" class="form-control">
+                    <small>Current: <span id="maxIterationsValue">2</span></small>
+                </div>
+
+                <div class="form-group">
+                    <label for="targetReturn">Target Return (%)</label>
+                    <input type="range" id="targetReturn" min="-100" max="500" value="10" class="form-control">
+                    <small>Current: <span id="targetReturnValue">10</span>%</small>
+                </div>
+
+                <div class="form-group">
+                    <label for="targetSharpe">Target Sharpe</label>
+                    <input type="range" id="targetSharpe" min="0" max="5" step="0.1" value="1.0" class="form-control">
+                    <small>Current: <span id="targetSharpeValue">1.0</span></small>
+                </div>
+
+                <div class="form-group">
+                    <label for="targetDrawdown">Max Drawdown (%)</label>
+                    <input type="range" id="targetDrawdown" min="1" max="95" value="30" class="form-control">
+                    <small>Current: <span id="targetDrawdownValue">30</span>%</small>
+                </div>
+
+                <button id="loadDataBtn" class="btn btn-secondary" style="width: 100%; margin-top: 20px;">
+                    Load Data
+                </button>
+            </div>
+
+            <!-- Main Content -->
+            <div class="main-area">
+                <!-- Data Status -->
+                <div id="dataStatus" class="card hidden">
+                    <div class="card-header">Data Status</div>
+                    <div id="dataInfo"></div>
+                </div>
+
+                <!-- Strategy Input -->
+                <div class="card">
+                    <div class="card-header">Strategy Description</div>
+                    <div class="form-group">
+                        <textarea 
+                            id="strategyDescription" 
+                            class="form-control textarea-large" 
+                            placeholder="Example: Buy when RSI is below 30 and price is above 20-period moving average. Sell when RSI is above 70 or price drops below 20-period moving average."
+                        ></textarea>
+                    </div>
+                    <button id="generateBtn" class="btn btn-primary" disabled>
+                        🚀 Generate Strategy Code
+                    </button>
+                    <button id="regenerateBtn" class="btn btn-secondary hidden" style="margin-left: 10px;">
+                        🔄 Regenerate Code
+                    </button>
+                </div>
+
+                <!-- Generated Code -->
+                <div id="codeSection" class="card hidden">
+                    <div class="card-header">Generated Strategy Code</div>
+                    <div class="code-block">
+                        <pre><code id="generatedCode" class="language-javascript"></code></pre>
+                    </div>
+                    <button id="testBtn" class="btn btn-success">
+                        🧪 Test Strategy
+                    </button>
+                </div>
+
+                <!-- Loading -->
+                <div id="loading" class="loading">
+                    <div class="loading-spinner"></div>
+                    <div id="loadingText">Processing...</div>
+                    <div class="progress-bar">
+                        <div id="progressFill" class="progress-fill"></div>
+                    </div>
+                </div>
+
+                <!-- Results -->
+                <div id="resultsSection" class="hidden">
+                    <!-- Performance Metrics -->
+                    <div class="card">
+                        <div class="card-header">📊 Backtest Results</div>
+                        <div class="grid-4" id="metricsGrid">
+                            <!-- Metrics will be populated here -->
+                        </div>
+                    </div>
+
+                    <!-- Charts -->
+                    <div class="tab-container">
+                        <div class="tab-buttons">
+                            <button class="tab-button active" data-tab="equity">Equity Curve</button>
+                            <button class="tab-button" data-tab="signals">Price & Signals</button>
+                            <button class="tab-button" data-tab="position">Position</button>
+                            <button class="tab-button" data-tab="pine">Pine Script</button>
+                        </div>
+
+                        <div id="equityTab" class="tab-content active">
+                            <div class="chart-container">
+                                <div id="equityChart"></div>
+                            </div>
+                        </div>
+
+                        <div id="signalsTab" class="tab-content">
+                            <div class="chart-container">
+                                <div id="signalsChart"></div>
+                            </div>
+                        </div>
+
+                        <div id="positionTab" class="tab-content">
+                            <div class="chart-container">
+                                <div id="positionChart"></div>
+                            </div>
+                        </div>
+
+                        <div id="pineTab" class="tab-content">
+                            <div class="card">
+                                <div class="card-header">📜 Pine Script v5 (Auto-generated)</div>
+                                <div class="code-block">
+                                    <pre><code id="pineCode" class="language-javascript"></code></pre>
+                                </div>
+                                <button id="downloadPineBtn" class="btn btn-secondary">
+                                    📥 Download Pine Script
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Alerts -->
+                <div id="alertContainer"></div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Global state
+        let currentData = null;
+        let currentResults = null;
+        let currentCode = '';
+
+        // DOM elements
+        const elements = {
+            dataFile: document.getElementById('dataFile'),
+            fileUpload: document.getElementById('fileUpload'),
+            fileInput: document.getElementById('fileInput'),
+            timeframe: document.getElementById('timeframe'),
+            enableOptimization: document.getElementById('enableOptimization'),
+            maxIterations: document.getElementById('maxIterations'),
+            maxIterationsValue: document.getElementById('maxIterationsValue'),
+            targetReturn: document.getElementById('targetReturn'),
+            targetReturnValue: document.getElementById('targetReturnValue'),
+            targetSharpe: document.getElementById('targetSharpe'),
+            targetSharpeValue: document.getElementById('targetSharpeValue'),
+            targetDrawdown: document.getElementById('targetDrawdown'),
+            targetDrawdownValue: document.getElementById('targetDrawdownValue'),
+            loadDataBtn: document.getElementById('loadDataBtn'),
+            dataStatus: document.getElementById('dataStatus'),
+            dataInfo: document.getElementById('dataInfo'),
+            strategyDescription: document.getElementById('strategyDescription'),
+            generateBtn: document.getElementById('generateBtn'),
+            regenerateBtn: document.getElementById('regenerateBtn'),
+            codeSection: document.getElementById('codeSection'),
+            generatedCode: document.getElementById('generatedCode'),
+            testBtn: document.getElementById('testBtn'),
+            loading: document.getElementById('loading'),
+            loadingText: document.getElementById('loadingText'),
+            progressFill: document.getElementById('progressFill'),
+            resultsSection: document.getElementById('resultsSection'),
+            metricsGrid: document.getElementById('metricsGrid'),
+            alertContainer: document.getElementById('alertContainer')
+        };
+
+        // Initialize app
+        document.addEventListener('DOMContentLoaded', async () => {
+            await loadDataFiles();
+            setupEventListeners();
+            updateSliderValues();
+        });
+
+        // Setup event listeners
+        function setupEventListeners() {
+            // File upload
+            elements.fileUpload.addEventListener('click', () => elements.fileInput.click());
+            elements.fileUpload.addEventListener('dragover', handleDragOver);
+            elements.fileUpload.addEventListener('drop', handleDrop);
+            elements.fileInput.addEventListener('change', handleFileSelect);
+
+            // Slider updates
+            elements.maxIterations.addEventListener('input', updateSliderValues);
+            elements.targetReturn.addEventListener('input', updateSliderValues);
+            elements.targetSharpe.addEventListener('input', updateSliderValues);
+            elements.targetDrawdown.addEventListener('input', updateSliderValues);
+
+            // Buttons
+            elements.loadDataBtn.addEventListener('click', loadData);
+            elements.generateBtn.addEventListener('click', generateStrategy);
+            elements.regenerateBtn.addEventListener('click', regenerateStrategy);
+            elements.testBtn.addEventListener('click', testStrategy);
+
+            // Tab buttons
+            document.querySelectorAll('.tab-button').forEach(btn => {
+                btn.addEventListener('click', (e) => switchTab(e.target.dataset.tab));
+            });
+
+            // Strategy description
+            elements.strategyDescription.addEventListener('input', () => {
+                elements.generateBtn.disabled = !elements.strategyDescription.value.trim();
+            });
+
+            // Download Pine Script
+            document.getElementById('downloadPineBtn').addEventListener('click', downloadPineScript);
+        }
+
+        // Load available data files
+        async function loadDataFiles() {
+            try {
+                const response = await fetch('/api/data/files');
+                const data = await response.json();
+                
+                elements.dataFile.innerHTML = '<option value="">Select data file...</option>';
+                data.files.forEach(file => {
+                    const option = document.createElement('option');
+                    option.value = file;
+                    option.textContent = file;
+                    elements.dataFile.appendChild(option);
+                });
+            } catch (error) {
+                showAlert('Error loading data files: ' + error.message, 'error');
+            }
+        }
+
+        // Update slider values
+        function updateSliderValues() {
+            elements.maxIterationsValue.textContent = elements.maxIterations.value;
+            elements.targetReturnValue.textContent = elements.targetReturn.value;
+            elements.targetSharpeValue.textContent = elements.targetSharpe.value;
+            elements.targetDrawdownValue.textContent = elements.targetDrawdown.value;
+        }
+
+        // File drag and drop handlers
+        function handleDragOver(e) {
+            e.preventDefault();
+            elements.fileUpload.classList.add('dragover');
+        }
+
+        function handleDrop(e) {
+            e.preventDefault();
+            elements.fileUpload.classList.remove('dragover');
+            const files = e.dataTransfer.files;
+            if (files.length > 0) {
+                uploadFile(files[0]);
+            }
+        }
+
+        function handleFileSelect(e) {
+            const files = e.target.files;
+            if (files.length > 0) {
+                uploadFile(files[0]);
+            }
+        }
+
+        // Upload file
+        async function uploadFile(file) {
+            if (!file.name.endsWith('.csv')) {
+                showAlert('Please select a CSV file', 'error');
+                return;
+            }
+
+            const formData = new FormData();
+            formData.append('dataFile', file);
+
+            try {
+                showLoading('Uploading file...');
+                const response = await fetch('/api/data/upload', {
+                    method: 'POST',
+                    body: formData
+                });
+
+                const result = await response.json();
+                
+                if (response.ok) {
+                    showAlert(`File uploaded successfully: ${result.rows} rows`, 'success');
+                    await loadDataFiles();
+                    elements.dataFile.value = result.filename;
+                } else {
+                    showAlert('Upload failed: ' + result.error, 'error');
+                }
+            } catch (error) {
+                showAlert('Upload error: ' + error.message, 'error');
+            } finally {
+                hideLoading();
+            }
+        }
+
+        // Load data
+        async function loadData() {
+            const filename = elements.dataFile.value;
+            const timeframe = elements.timeframe.value;
+
+            if (!filename) {
+                showAlert('Please select a data file', 'error');
+                return;
+            }
+
+            try {
+                showLoading('Loading and resampling data...');
+                setProgress(25);
+
+                const response = await fetch('/api/data/load', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ filename, timeframe })
+                });
+
+                const result = await response.json();
+                setProgress(75);
+
+                if (response.ok) {
+                    currentData = result.data;
+                    showDataStatus(result);
+                    showAlert(`Data loaded: ${result.resampledRows} ${getTimeframeName(timeframe)} bars`, 'success');
+                    setProgress(100);
+                } else {
+                    showAlert('Failed to load data: ' + result.error, 'error');
+                }
+            } catch (error) {
+                showAlert('Load error: ' + error.message, 'error');
+            } finally {
+                hideLoading();
+                setProgress(0);
+            }
+        }
+
+        // Show data status
+        function showDataStatus(result) {
+            elements.dataStatus.classList.remove('hidden');
+            elements.dataInfo.innerHTML = `
+                <div class="grid">
+                    <div>
+                        <strong>File:</strong> ${result.filename}<br>
+                        <strong>Timeframe:</strong> ${getTimeframeName(elements.timeframe.value)}<br>
+                        <strong>Bars:</strong> ${result.resampledRows.toLocaleString()}
+                    </div>
+                    <div>
+                        <strong>Date Range:</strong><br>
+                        ${new Date(result.dateRange.start).toLocaleDateString()} - 
+                        ${new Date(result.dateRange.end).toLocaleDateString()}
+                    </div>
+                </div>
+            `;
+        }
+
+        // Generate strategy
+        async function generateStrategy() {
+            const description = elements.strategyDescription.value.trim();
+            if (!description) {
+                showAlert('Please enter a strategy description', 'error');
+                return;
+            }
+
+            try {
+                showLoading('Generating strategy code...');
+                setProgress(50);
+
+                const targets = {
+                    minReturn: parseFloat(elements.targetReturn.value),
+                    minSharpe: parseFloat(elements.targetSharpe.value),
+                    maxDrawdown: parseFloat(elements.targetDrawdown.value)
+                };
+
+                const response = await fetch('/api/strategy/generate', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ strategyDescription: description, targets })
+                });
+
+                const result = await response.json();
+                setProgress(100);
+
+                if (response.ok) {
+                    currentCode = result.code;
+                    displayCode(result.code);
+                    showAlert('Strategy code generated successfully', 'success');
+                } else {
+                    showAlert('Generation failed: ' + result.error, 'error');
+                }
+            } catch (error) {
+                showAlert('Generation error: ' + error.message, 'error');
+            } finally {
+                hideLoading();
+                setProgress(0);
+            }
+        }
+
+        // Regenerate strategy
+        async function regenerateStrategy() {
+            await generateStrategy();
+        }
+
+        // Display generated code
+        function displayCode(code) {
+            elements.generatedCode.textContent = code;
+            Prism.highlightElement(elements.generatedCode);
+            elements.codeSection.classList.remove('hidden');
+            elements.regenerateBtn.classList.remove('hidden');
+        }
+
+        // Test strategy
+        async function testStrategy() {
+            if (!currentData) {
+                showAlert('Please load data first', 'error');
+                return;
+            }
+
+            if (!currentCode) {
+                showAlert('Please generate strategy code first', 'error');
+                return;
+            }
+
+            try {
+                showLoading('Testing strategy...');
+                setProgress(25);
+
+                const optimizationConfig = {
+                    enableProfitabilityIteration: elements.enableOptimization.checked,
+                    maxProfitabilityIterations: parseInt(elements.maxIterations.value),
+                    generatePineScript: true,
+                    maxAttempts: 3,
+                    targets: {
+                        minReturn: parseFloat(elements.targetReturn.value),
+                        minSharpe: parseFloat(elements.targetSharpe.value),
+                        maxDrawdown: parseFloat(elements.targetDrawdown.value)
+                    }
+                };
+
+                setProgress(50);
+                elements.loadingText.textContent = 'Running backtest...';
+
+                const response = await fetch('/api/strategy/test', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        code: currentCode,
+                        data: currentData,
+                        strategyDescription: elements.strategyDescription.value,
+                        optimizationConfig
+                    })
+                });
+
+                const result = await response.json();
+                setProgress(100);
+
+                if (response.ok) {
+                    currentResults = result;
+                    displayResults(result);
+                    showAlert('Strategy tested successfully', 'success');
+                } else {
+                    showAlert('Test failed: ' + result.error, 'error');
+                }
+            } catch (error) {
+                showAlert('Test error: ' + error.message, 'error');
+            } finally {
+                hideLoading();
+                setProgress(0);
+            }
+        }
+
+        // Display results
+        function displayResults(results) {
+            const { performance, signals, pineScript } = results;
+
+            // Show results section
+            elements.resultsSection.classList.remove('hidden');
+
+            // Display metrics
+            displayMetrics(performance);
+
+            // Create charts
+            createEquityChart(performance.equityCurve);
+            createSignalsChart(currentData, signals);
+            createPositionChart(performance.equityCurve);
+
+            // Display Pine Script
+            if (pineScript) {
+                document.getElementById('pineCode').textContent = pineScript;
+                Prism.highlightElement(document.getElementById('pineCode'));
+            }
+
+            // Scroll to results
+            elements.resultsSection.scrollIntoView({ behavior: 'smooth' });
+        }
+
+        // Display performance metrics
+        function displayMetrics(performance) {
+            const metrics = [
+                { label: 'Total Return', value: `${performance.totalReturn.toFixed(2)}%`, color: performance.totalReturn > 0 ? '#28a745' : '#dc3545' },
+                { label: 'Total Trades', value: performance.totalTrades, color: '#6c757d' },
+                { label: 'Win Rate', value: `${performance.winRate.toFixed(1)}%`, color: '#17a2b8' },
+                { label: 'Sharpe Ratio', value: performance.sharpeRatio.toFixed(2), color: performance.sharpeRatio > 1 ? '#28a745' : '#ffc107' },
+                { label: 'Max Drawdown', value: `${Math.abs(performance.maxDrawdown).toFixed(2)}%`, color: '#dc3545' },
+                { label: 'Final Equity', value: `${performance.finalEquity.toLocaleString()}`, color: '#333' }
+            ];
+
+            elements.metricsGrid.innerHTML = metrics.map(metric => `
+                <div class="metric-card">
+                    <div class="metric-value" style="color: ${metric.color}">${metric.value}</div>
+                    <div class="metric-label">${metric.label}</div>
+                </div>
+            `).join('');
+        }
+
+        // Create equity curve chart
+        function createEquityChart(equityCurve) {
+            const trace = {
+                x: equityCurve.map(d => d.timestamp),
+                y: equityCurve.map(d => d.equityCurve),
+                type: 'scatter',
+                mode: 'lines',
+                name: 'Equity Curve',
+                line: { color: '#667eea', width: 2 }
+            };
+
+            const layout = {
+                title: 'Equity Curve',
+                xaxis: { title: 'Time' },
+                yaxis: { title: 'Portfolio Value ($)' },
+                hovermode: 'x unified',
+                plot_bgcolor: '#f8f9fa',
+                paper_bgcolor: '#ffffff'
+            };
+
+            Plotly.newPlot('equityChart', [trace], layout, { responsive: true });
+        }
+
+        // Create signals chart
+        function createSignalsChart(data, signals) {
+            // Price candlestick
+            const candlestick = {
+                x: data.map(d => d.timestamp),
+                open: data.map(d => d.open),
+                high: data.map(d => d.high),
+                low: data.map(d => d.low),
+                close: data.map(d => d.close),
+                type: 'candlestick',
+                name: 'BTCUSD'
+            };
+
+            const traces = [candlestick];
+
+            // Buy signals
+            const buySignals = signals.filter(s => s.signal === 1);
+            if (buySignals.length > 0) {
+                traces.push({
+                    x: buySignals.map(s => s.timestamp),
+                    y: buySignals.map(s => s.price),
+                    type: 'scatter',
+                    mode: 'markers',
+                    name: 'Buy Signal',
+                    marker: { color: 'green', size: 10, symbol: 'triangle-up' }
+                });
+            }
+
+            // Sell signals
+            const sellSignals = signals.filter(s => s.signal === -1);
+            if (sellSignals.length > 0) {
+                traces.push({
+                    x: sellSignals.map(s => s.timestamp),
+                    y: sellSignals.map(s => s.price),
+                    type: 'scatter',
+                    mode: 'markers',
+                    name: 'Sell Signal',
+                    marker: { color: 'red', size: 10, symbol: 'triangle-down' }
+                });
+            }
+
+            const layout = {
+                title: 'Price Chart with Trading Signals',
+                xaxis: { title: 'Time' },
+                yaxis: { title: 'Price ($)' },
+                hovermode: 'x unified',
+                plot_bgcolor: '#f8f9fa',
+                paper_bgcolor: '#ffffff'
+            };
+
+            Plotly.newPlot('signalsChart', traces, layout, { responsive: true });
+        }
+
+        // Create position chart
+        function createPositionChart(equityCurve) {
+            const trace = {
+                x: equityCurve.map(d => d.timestamp),
+                y: equityCurve.map(d => d.position),
+                type: 'scatter',
+                mode: 'lines',
+                name: 'Position',
+                line: { color: '#764ba2', width: 2 }
+            };
+
+            const layout = {
+                title: 'Position Over Time',
+                xaxis: { title: 'Time' },
+                yaxis: { title: 'Position Size' },
+                hovermode: 'x unified',
+                plot_bgcolor: '#f8f9fa',
+                paper_bgcolor: '#ffffff'
+            };
+
+            Plotly.newPlot('positionChart', [trace], layout, { responsive: true });
+        }
+
+        // Tab switching
+        function switchTab(tabName) {
+            // Update tab buttons
+            document.querySelectorAll('.tab-button').forEach(btn => {
+                btn.classList.toggle('active', btn.dataset.tab === tabName);
+            });
+
+            // Update tab content
+            document.querySelectorAll('.tab-content').forEach(content => {
+                content.classList.toggle('active', content.id === tabName + 'Tab');
+            });
+        }
+
+        // Download Pine Script
+        function downloadPineScript() {
+            const pineCode = document.getElementById('pineCode').textContent;
+            if (!pineCode) {
+                showAlert('No Pine Script available to download', 'error');
+                return;
+            }
+
+            const blob = new Blob([pineCode], { type: 'text/plain' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = 'strategy.pine';
+            a.click();
+            URL.revokeObjectURL(url);
+        }
+
+        // Utility functions
+        function showLoading(text = 'Processing...') {
+            elements.loading.classList.add('show');
+            elements.loadingText.textContent = text;
+        }
+
+        function hideLoading() {
+            elements.loading.classList.remove('show');
+        }
+
+        function setProgress(percent) {
+            elements.progressFill.style.width = percent + '%';
+        }
+
+        function showAlert(message, type = 'info') {
+            const alert = document.createElement('div');
+            alert.className = `alert alert-${type}`;
+            alert.textContent = message;
+            
+            elements.alertContainer.appendChild(alert);
+            
+            setTimeout(() => {
+                alert.remove();
+            }, 5000);
+        }
+
+        function getTimeframeName(timeframe) {
+            const names = {
+                '1T': '1 Minute',
+                '5T': '5 Minutes',
+                '15T': '15 Minutes',
+                '30T': '30 Minutes',
+                '1H': '1 Hour',
+                '4H': '4 Hours',
+                '1D': '1 Day'
+            };
+            return names[timeframe] || timeframe;
+        }
+    </script>
+</body>
+</html>
