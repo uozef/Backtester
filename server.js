@@ -72,4 +72,4 @@ app.listen(PORT, () => {
   if (!process.env.OPENAI_API_KEY) {
     console.warn('⚠️  OPENAI_API_KEY not found in environment variables');
   }
-});
+});console.log("Loading strategy routes...");
